@@ -7,6 +7,11 @@ import com.example.temperocaseiroapi.dto.RecEmailRequest;
 import com.example.temperocaseiroapi.service.AuthService;
 import com.example.temperocaseiroapi.dto.ValidarCodigoRequest;
 import com.example.temperocaseiroapi.dto.RedefinirSenhaRequest;
+import com.example.temperocaseiroapi.dto.DenunciasRequest;
+import com.example.temperocaseiroapi.dto.LoginResponse;
+import com.example.temperocaseiroapi.dto.DenunciaCriadaResponse;
+import com.example.temperocaseiroapi.service.AnexoDenunciaService;
+import org.springframework.web.multipart.MultipartFile;
 
 
 import org.springframework.http.ResponseEntity;
@@ -17,9 +22,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final AnexoDenunciaService anexoDenunciaService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+        AuthService authService,
+        AnexoDenunciaService anexoDenunciaService) {
+
         this.authService = authService;
+        this.anexoDenunciaService = anexoDenunciaService;
     }
 
     @PostMapping("/cadastro") // cria a rota POST/auth/cadastro 
@@ -29,11 +39,14 @@ public class AuthController {
         return ResponseEntity.ok(resposta);
     }
     
-    @PostMapping("/login") // cria a rota POST /auth/login
-    public ResponseEntity<String> login(@RequestBody LoginRequest request) {
-        String resposta2 = authService.loginUsuario(request);
+    
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+
+        LoginResponse resposta2 = authService.loginComToken(request);
         return ResponseEntity.ok(resposta2);
     }
+
 
     @PostMapping("/excluir")
     public ResponseEntity<String> excluir(@RequestBody ExcluirContaRequest request) {
@@ -58,4 +71,39 @@ public class AuthController {
         String resposta6 = authService.criarNovaSenha(request);
         return ResponseEntity.ok(resposta6);
     }
+
+    @PostMapping("/denuncia")
+    public ResponseEntity<String> denuncia(@RequestBody DenunciasRequest request) {
+        String resposta7 = authService.realizarDenuncia(request); 
+        return ResponseEntity.ok(resposta7);
+
+    }
+
+    @PostMapping("/denuncia/criar")
+    public ResponseEntity<DenunciaCriadaResponse> criarDenuncia(
+        @RequestBody DenunciasRequest request) {
+
+        Long id = authService.criarDenunciaComId(request);
+
+        DenunciaCriadaResponse resposta = new DenunciaCriadaResponse(
+                id,
+                "Denúncia salva com sucesso"
+            );
+
+        return ResponseEntity.ok(resposta);
+    }
+
+    @PostMapping(
+        value = "/denuncia/{id}/anexos",
+        consumes = "multipart/form-data"
+    )
+    public ResponseEntity<String> enviarAnexo(
+        @PathVariable Long id,
+        @RequestParam("arquivo") MultipartFile arquivo) {
+
+        Long anexoId = anexoDenunciaService.salvarAnexo(id, arquivo);
+
+        return ResponseEntity.ok("Anexo salvo com sucesso. ID: " + anexoId
+    );
+   }
 }
