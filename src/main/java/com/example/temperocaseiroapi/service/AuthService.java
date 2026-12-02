@@ -165,7 +165,8 @@ public class AuthService {
         return new LoginResponse(
                 "Login realizado com sucesso",
                 token,
-                usuario.getNomeCompleto()
+                usuario.getNomeCompleto(),
+                usuario.getGenero()
         );
     }
 
